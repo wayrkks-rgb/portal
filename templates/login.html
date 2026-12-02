@@ -173,7 +173,7 @@
   <button class="btn-login" onclick="doLogin()">로그인</button>
   <div class="error-msg" id="errMsg"></div>
   <div class="hint">
-    운영 배포 전 초기 비밀번호를 변경하세요.<br>
+    처음 관리자 비밀번호는 서버의 data/initial_admin_password.txt 에 있습니다.<br>
     계정 정보는 관리자에게 문의하세요.
   </div>
 </div>
@@ -190,7 +190,7 @@ async function doLogin() {
   });
   const data = await res.json();
   if (data.success) {
-    window.location.href = '/dashboard';
+    window.location.href = data.must_change_password ? '/account/password' : '/dashboard';
   } else {
     const el = document.getElementById('errMsg');
     el.textContent = data.message;

@@ -4,7 +4,7 @@ from asset_sync.normalization.numeric import memory_to_mb, normalize_int
 
 
 def test_hostname_suffix_and_trailing_dot() -> None:
-    assert normalize_hostname("WEB001.KOREALIFE.DOM.", [".korealife.dom"]) == "web001"
+    assert normalize_hostname("WEB001.CORP.EXAMPLE.", [".corp.example"]) == "web001"
 
 
 def test_invalid_and_multiple_ips() -> None:

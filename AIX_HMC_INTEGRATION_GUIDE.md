@@ -49,7 +49,7 @@ chhmc -c ssh -s enable
 ```
 HMC 콘솔 → Users and Security → Manage User Profiles and Access
   → Create User
-     User ID        : portal_ro
+     User ID        : <조회계정>
      Task Role      : hmcviewer          ← 조회 전용 역할
      Resource Role  : AllSystemResources
      Password expiration: 사용 안 함(만료되면 수집이 멈춥니다)
@@ -58,8 +58,8 @@ HMC 콘솔 → Users and Security → Manage User Profiles and Access
 CLI 로 만든다면:
 
 ```bash
-mkhmcusr -u portal_ro -a hmcviewer -d "통합 웹 조회 전용"
-chhmcusr -u portal_ro -t passwd -v '<비밀번호>'
+mkhmcusr -u <조회계정> -a hmcviewer -d "통합 웹 조회 전용"
+chhmcusr -u <조회계정> -t passwd -v '<비밀번호>'
 ```
 
 > `hmcviewer` 역할은 `lssyscfg`, `lshwres` 계열 조회만 허용합니다. LPAR 을
@@ -106,7 +106,7 @@ HMC 는 보통 자체 서명 인증서를 씁니다. 화면의 **인증서 검�
 | 표시명 | `본사 HMC` | 화면·보고서에 나오는 이름 |
 | 주소 | `10.0.0.10` | HMC 의 IP 또는 FQDN |
 | 포트 | `12443` | 기본값 그대로 |
-| 조회 계정 | `portal_ro` | 1-2 에서 만든 계정 |
+| 조회 계정 | `<조회계정>` | 1-2 에서 만든 계정 |
 | 비밀번호 | – | 저장 후에는 화면으로 내려오지 않습니다 |
 | 사용 | 사용 | 잠시 빼려면 `중지` |
 
@@ -186,7 +186,7 @@ HMC 는 **펌웨어 버전마다 XML 의 항목 이름과 위치가 조금씩 �
 ```bash
 # HMC 에 SSH 로 붙어서 (또는 WAS 에서 curl 로)
 curl -k -c /tmp/c -X PUT -H "Content-Type: application/vnd.ibm.powervm.web+xml; type=LogonRequest" \
-  -d '<LogonRequest xmlns="http://www.ibm.com/xmlns/systems/power/firmware/web/mc/2012_10/" schemaVersion="V1_0"><UserID>portal_ro</UserID><Password>비번</Password></LogonRequest>' \
+  -d '<LogonRequest xmlns="http://www.ibm.com/xmlns/systems/power/firmware/web/mc/2012_10/" schemaVersion="V1_0"><UserID><조회계정></UserID><Password>비번</Password></LogonRequest>' \
   https://<HMC>:12443/rest/api/web/Logon
 ```
 

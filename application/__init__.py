@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import logging
 import os
+from typing import Any
 from pathlib import Path
 
-from flask import Flask
+from flask import Flask, jsonify, redirect, request, session, url_for
 
 from application.accounts import ensure_accounts
 from application.db import database_manager
@@ -16,7 +17,7 @@ from application.module_assets import (
     register_local_modules,
 )
 from application.modules import ModuleClient, ModuleRegistry, create_modules_blueprint
-from application.settings import BASE_DIR, USERS_FILE, initialize_legacy_data
+from application.settings import BASE_DIR, INITIAL_ADMIN_PASSWORD_FILE, USERS_FILE, initialize_legacy_data
 from asset_sync.collectors.oracle_itsm_collector import COLLECTOR_BUILD
 from asset_sync.config import load_config as load_asset_sync_config
 from asset_sync.flask_blueprint import create_asset_sync_blueprint
@@ -104,6 +105,17 @@ def create_app() -> Flask:
     # 계정은 공유 DB에 둔다. 레거시 users.json 이 남아 있으면 최초 기동 때 이관한다.
     manager = database_manager()
     manager.initialize()
-    ensure_accounts(manager, USERS_FILE)
+    ensure_accounts(manager, USERS_FILE, INITIAL_ADMIN_PASSWORD_FILE)
+
+    @app.before_request
+    def _password_change_first() -> Any:
+        """알려진 기본 · 처음 비밀번호로 들어온 사람은 비밀번호부터 바꾼다."""
+        if not session.get("must_change_password"):
+            return None
+        if request.endpoint in {"auth.change_password", "auth.logout", "auth.login", "static"}:
+            return None
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "비밀번호를 먼저 바꿔야 합니다.", "status": "PASSWORD_CHANGE_REQUIRED"}), 403
+        return redirect(url_for("auth.change_password"))
 
     return app

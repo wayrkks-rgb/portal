@@ -56,7 +56,7 @@ LPAR_FEED = f"""<?xml version="1.0" encoding="UTF-8"?>
       <PartitionState>running</PartitionState>
       <PartitionType>AIX/Linux</PartitionType>
       <OperatingSystemVersion>AIX 7.2 7200-05-04-2220</OperatingSystemVersion>
-      <ResourceMonitoringIPAddress>10.10.20.31</ResourceMonitoringIPAddress>
+      <ResourceMonitoringIPAddress>10.0.0.31</ResourceMonitoringIPAddress>
       <PartitionMemoryConfiguration><CurrentMemory>65536</CurrentMemory></PartitionMemoryConfiguration>
       <PartitionProcessorConfiguration>
         <CurrentProcessingMode>shared</CurrentProcessingMode>
@@ -152,7 +152,7 @@ def test_an_lpar_carries_the_frame_it_sits_on(tmp_path: Path) -> None:
     assert lpar["partition_id"] == 3
     assert lpar["partition_state"] == "running"
     assert lpar["os_version"].startswith("AIX 7.2")
-    assert lpar["rmc_ip"] == "10.10.20.31"
+    assert lpar["rmc_ip"] == "10.0.0.31"
     assert lpar["memory_mb"] == 65536
     assert lpar["proc_units"] == 2.5
     # 어느 프레임 위인지 없으면 자원 합계를 낼 수 없다.

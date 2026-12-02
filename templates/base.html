@@ -445,6 +445,7 @@ tr:hover td{background:#f4f6fa;color:var(--text)}
         <div class="user-role">{{ '관리자' if user.role == 'admin' else '일반사용자' }}</div>
       </div>
     </div>
+    <button class="btn-logout" onclick="location.href='/account/password'">비밀번호 변경</button>
     <button class="btn-logout" onclick="location.href='/logout'">로그아웃</button>
   </div>
 </aside>

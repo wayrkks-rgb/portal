@@ -1,7 +1,7 @@
 """스토리지 배열에 REST API 가 열려 있는지 한 번에 확인한다.
 
 배열 세대에 따라 REST API 가 컨트롤러에 들어 있기도 하고, SVP 에만 있기도 하고,
-아예 없기도 하다. 문서로 따지는 것보다 직접 물어보는 쪽이 확실하다. 장비 열 대를
+아예 없기도 하다. 문서로 따지는 것보다 직접 물어보는 쪽이 확실하다. 여러 장비를
 한 번에 물어보고 어디가 되는지 표로 알려준다.
 
 이 확인에 필요한 조회는 계정 없이도 답을 준다. 401 이 돌아와도 "REST 는 살아
@@ -9,14 +9,14 @@
 
 쓰는 법::
 
-    python scripts\\check_storage_api.py 10.0.0.11 10.0.0.12 svp-vsp5500
+    python scripts\\check_storage_api.py 192.0.2.11 192.0.2.12 <SVP 이름>
     python scripts\\check_storage_api.py --file storages.txt
     python scripts\\check_storage_api.py --file storages.txt --json > result.json
 
 ``--file`` 로 주는 파일은 한 줄에 하나씩 적는다. ``#`` 뒤는 설명으로 무시한다::
 
-    10.0.0.11    # VSP 5500 SVP
-    10.0.0.21    # E590
+    192.0.2.11    # 대형 모델 SVP
+    192.0.2.21    # 내장 REST 세대
 """
 
 from __future__ import annotations

@@ -102,8 +102,9 @@ vcenter:
   memory_compare_field: Memory
   exclude_templates: true
   exclude_srm_placeholders: true
-  hostname_suffixes:
-  - .korealife.dom
+  # 호스트명 뒤에 붙는 사내 도메인. 비워 둬도 첫 '.' 앞만 쓰므로 짝짓기는 같다.
+  # 실제 도메인은 저장소에 두지 않는다 -- 필요하면 config/app_config.local.yaml 에 적는다.
+  hostname_suffixes: []
   timeout_seconds: 1800
   # 일간 점검 [현재 VM 상태 보기]: AUTO(REST 먼저, 안 되면 PowerCLI) · REST · POWERCLI
   live_power_method: AUTO

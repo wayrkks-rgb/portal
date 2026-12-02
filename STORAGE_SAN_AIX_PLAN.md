@@ -1,4 +1,4 @@
-# AIX(HMC) · Hitachi 스토리지 · Brocade SAN 연동 검토
+# AIX(HMC) · SAN 스토리지 · SAN 스위치 연동 검토
 
 목표: 통합서버 자원사용현황에 AIX 를 넣고, SAN 스토리지 · SAN 스위치를 일 · 주 · 월로 점검한다.
 기존 원칙(서버 1대 = 한 곳, 매일 스냅샷 → 어제와 비교, 폐쇄망 = 새 패키지 최소화)을 그대로 쓴다.
@@ -52,7 +52,7 @@ AIX 는 **프레임 = 호스트, LPAR = VM** 으로 같은 표에 넣으면 화�
 .venv\Scripts\python.exe scripts\check_hmc_api.py
 ```
 프록시 → 이름 · TCP → TLS → 로그온 → 프레임 → LPAR → PCM(사용률) 순으로 어디서 막히는지 찍는다.
-**실패한 단계의 메시지를 그대로 주시면** 다음 조치를 정할 수 있다.
+실패한 단계의 메시지로 다음 조치를 정한다(출력에는 주소 · 장비 이름이 있으니 사내에만 둔다).
 
 ---
 
@@ -62,8 +62,8 @@ AIX 는 **프레임 = 호스트, LPAR = VM** 으로 같은 표에 넣으면 화�
 
 | 장비 | 경로 | 비고 |
 | --- | --- | --- |
-| VSP 5000 계열 · E590 · F350/G350 | 배열(또는 SVP) **REST** `ConfigurationManager/v1` | 조회 계정, TCP 443 |
-| F800 / G800 | **CCI(raidcom)** | 커맨드 디바이스 · CCI 설치 호스트 필요 |
+| SVP 대형 모델 · E 계열 · 2018년 이후 F/G | 배열(또는 SVP) **REST** `ConfigurationManager/v1` | 조회 계정, TCP 443 |
+| 2015년 세대 F/G (내장 REST 없음) | **CCI(raidcom)** | 커맨드 디바이스 · CCI 설치 호스트 필요 |
 | NAS(VSP One File 등) | 별도 관리 API | 모델 · API 확인 필요 |
 
 ### 2-2. 보고 싶은 것 → 어떻게 만드나
@@ -80,8 +80,8 @@ AIX 는 **프레임 = 호스트, LPAR = VM** 으로 같은 표에 넣으면 화�
 
 | 날짜 | 구분 | 스토리지 | LDEV | 크기 | 포트 / 호스트그룹 / LUN | 서버(추정) | 근거 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 11-03 | 할당 | VSP5500-01 | 00:2B | 8 TB | CL3-B / ESXI-CL01 / 12 | ESXI-CL01 (ITSM CM0123) | 호스트그룹 WWN = SAN alias esxi01_hba0 |
-| 11-04 | 회수 | VSP5500-01 | 00:1A | 2 TB | (없음) ← CL1-A / AIX-WAS-01 | AIX-WAS-01 | 어제 경로가 오늘 없음 |
+| 11-03 | 할당 | STORAGE-01 | 00:2B | 8 TB | CL3-B / ESXI-CL01 / 12 | ESXI-CL01 (ITSM CM0123) | 호스트그룹 WWN = SAN alias esxi01_hba0 |
+| 11-04 | 회수 | STORAGE-01 | 00:1A | 2 TB | (없음) ← CL1-A / AIX-WAS-01 | AIX-WAS-01 | 어제 경로가 오늘 없음 |
 
 "서버 1대 = 한 곳" 처럼 **LDEV 1개 = 기간 중 한 곳**(할당 · 회수 · 변경)으로 접는다.
 
@@ -143,9 +143,11 @@ AIX 는 **프레임 = 호스트, LPAR = VM** 으로 같은 표에 넣으면 화�
 | 1 | HMC 오류 확인 → AIX 를 통합서버 자원사용현황에 | 거의 다 돼 있음. `check_hmc_api.py` 결과만 있으면 됨 |
 | 2 | Brocade: 포트맵 · 조닝 · porterrshow · SFP · errdump | 장애 징후(CRC · 광량)를 바로 보는 효과가 크고, REST/CLI 둘 다 추가 설치가 없다 |
 | 3 | Hitachi 블록: 풀 용량 · LDEV 할당/회수 | 2 의 WWN/alias 가 있어야 "어느 서버" 가 정확해진다 |
-| 4 | F800/G800(CCI), NAS | 별도 준비물(커맨드 디바이스 · NAS API) 필요 |
+| 4 | REST 없는 구세대(CCI), NAS | 별도 준비물(커맨드 디바이스 · NAS API) 필요 |
 
-## 6. 받아야 할 것
+## 6. 연동 전에 사내에서 확인할 것
+
+> 아래 결과에는 주소 · 장비 이름 · WWN · 시리얼이 들어 있다. **사내 밖(메일 · 메신저 · 외부 서비스)으로 보내지 않는다.**
 
 **HMC**
 1. `scripts\check_hmc_api.py` 실행 결과(실패한 단계 메시지)
@@ -155,12 +157,12 @@ AIX 는 **프레임 = 호스트, LPAR = VM** 으로 같은 표에 넣으면 화�
 2. `mgmtapp --show` — REST 사용 여부
 3. SSH 키 로그인 가능 여부(REST 가 안 되는 스위치용)
 4. 패브릭 · 스위치 목록(이름 · 주소)
-5. 아래 명령 출력 예시 한 벌(이름 · WWN 은 가려도 됨) — 우리 FOS 버전 출력 형식에 맞춰 읽기 위해
+5. 아래 명령 출력 예시 한 벌 — 쓰는 FOS 버전의 출력 형식에 맞춰 읽기 위해
    `switchshow`, `nsshow`, `cfgactvshow`, `porterrshow`, `sfpshow -all`(포트 2~3개분), `errdump -r`(몇 줄), `mapsdb --show`
 6. SFP 기준: MAPS 를 따를지, 직접 기준을 둘지
 
 **Hitachi**
 1. `scripts\check_storage_api.py` 실행 결과(장비별 REST 가능 여부)
-2. REST 되는 장비 하나의 `pools` · `ldevs` 응답 한 벌(이름은 가려도 됨)
+2. REST 되는 장비 하나의 `pools` · `ldevs` 응답 한 벌
 3. 단위 기본값: TB/GB, 10진/2진 중 무엇
 4. NAS 모델과 관리 API 유무

@@ -7,12 +7,19 @@ host does not apply on another.
 
 Passwords are stored as Werkzeug hashes only. Values imported from the legacy JSON
 file are hashed during the import, so no plaintext ever reaches the table.
+
+처음 기동할 때 만드는 관리자 계정에는 **정해진 비밀번호가 없다.** 매번 무작위로 만들어
+``data/initial_admin_password.txt``(Git 제외)에 한 번 적는다. 예전 판이 심던 기본 비밀번호로
+들어오면 로그인은 되지만 비밀번호를 바꾸기 전에는 아무 화면도 쓸 수 없다.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
+import os
+import secrets
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -28,11 +35,35 @@ PUBLIC_FIELDS = (
 VALID_ROLES = ("admin", "user")
 MIN_PASSWORD_LENGTH = 6
 
-# Kept identical to the previous JSON seed so existing operators can still log in.
-DEFAULT_USERS = (
-    {"username": "admin", "password": "admin123", "role": "admin", "name": "관리자"},
-    {"username": "user", "password": "user123", "role": "user", "name": "일반사용자"},
-)
+#: 처음 관리자 비밀번호를 정해 주고 싶을 때(자동 설치 등). 비우면 무작위로 만든다.
+INITIAL_ADMIN_ENV = "PORTAL_INITIAL_ADMIN_PASSWORD"
+#: 예전 판이 처음 기동 때 심던 기본 비밀번호의 SHA-256. 평문은 소스에 두지 않는다.
+#: 이 값으로 로그인하면 비밀번호를 바꾸기 전까지 다른 화면을 쓸 수 없다.
+LEGACY_DEFAULT_DIGESTS = frozenset({
+    "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9",
+    "e606e38b0d8c19b24cf0ee3808183162ea7cd63ff7912dbb22b5e803286b4446",
+})
+#: 사용자가 스스로 바꾸는 새 비밀번호의 기준.
+NEW_PASSWORD_MIN_LENGTH = 10
+
+
+def is_known_default(password: str) -> bool:
+    """예전 기본 비밀번호인가. 소스가 한때 공개돼 있었으므로 이 값은 남에게도 알려졌다고 본다."""
+    return hashlib.sha256(str(password or "").encode("utf-8")).hexdigest() in LEGACY_DEFAULT_DIGESTS
+
+
+def check_new_password(password: str, username: str = "") -> str:
+    """스스로 바꾸는 비밀번호. 길이 · 문자 섞임 · 알려진 기본값 · 아이디와 같음을 막는다."""
+    value = str(password or "")
+    if len(value) < NEW_PASSWORD_MIN_LENGTH:
+        raise AccountError(f"새 비밀번호는 {NEW_PASSWORD_MIN_LENGTH}자 이상이어야 합니다.")
+    if not any(c.isalpha() for c in value) or not any(c.isdigit() for c in value):
+        raise AccountError("새 비밀번호에는 영문과 숫자가 함께 있어야 합니다.")
+    if is_known_default(value):
+        raise AccountError("예전 기본 비밀번호는 쓸 수 없습니다.")
+    if username and value.lower() == str(username).lower():
+        raise AccountError("아이디와 같은 비밀번호는 쓸 수 없습니다.")
+    return value
 
 
 class AccountError(ValueError):
@@ -227,22 +258,22 @@ class UserRepository:
             imported += 1
         return imported
 
-    def seed_defaults(self) -> int:
-        created = 0
-        for item in DEFAULT_USERS:
-            if self.find_by_username(item["username"]):
-                continue
-            self.create(
-                username=item["username"],
-                password=item["password"],
-                name=item["name"],
-                role=item["role"],
-            )
-            created += 1
-        return created
+    def seed_admin(self) -> tuple[int, str | None]:
+        """계정이 하나도 없을 때 관리자 하나만 만든다. (만든 수, 무작위로 만든 비밀번호)
+
+        일반 사용자 계정은 만들지 않는다. 관리자가 화면에서 필요한 만큼 만든다.
+        """
+        if self.find_by_username("admin"):
+            return 0, None
+        given = os.environ.get(INITIAL_ADMIN_ENV, "").strip()
+        password = given or secrets.token_urlsafe(12)
+        self.create(username="admin", password=password, name="관리자", role="admin")
+        return 1, (None if given else password)
 
 
-def ensure_accounts(manager: Any, legacy_file: Path | None = None) -> dict[str, int]:
+def ensure_accounts(
+    manager: Any, legacy_file: Path | None = None, initial_password_file: Path | None = None
+) -> dict[str, int]:
     """Prepare the account table at startup.
 
     Order matters: an existing JSON file is imported first so operators keep their
@@ -259,8 +290,23 @@ def ensure_accounts(manager: Any, legacy_file: Path | None = None) -> dict[str, 
                     result["imported"] = repo.import_legacy(users)
             except (OSError, ValueError):
                 LOGGER.exception("레거시 계정 파일을 읽지 못했습니다: %s", legacy_file)
+        generated = None
         if repo.count() == 0:
-            result["seeded"] = repo.seed_defaults()
+            result["seeded"], generated = repo.seed_admin()
+    if generated and initial_password_file:
+        # 비밀번호는 로그에 남기지 않는다. 관리자만 읽을 수 있는 파일에 한 번 적는다.
+        target = Path(initial_password_file)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        descriptor = os.open(str(target), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            stream.write(generated + "\n")
+        LOGGER.warning(
+            "관리자 계정(admin)을 만들었습니다. 처음 비밀번호는 %s 에 있습니다."
+            " 로그인하면 바로 바꾸게 되고, 바꾸면 이 파일은 지워집니다.", target,
+        )
+    elif generated:
+        LOGGER.warning("관리자 계정(admin)을 만들었지만 처음 비밀번호를 적을 곳이 없습니다."
+                       " %s 환경변수로 정해 다시 기동하세요.", INITIAL_ADMIN_ENV)
     if result["imported"]:
         LOGGER.warning(
             "레거시 계정 %d건을 DB로 이관했습니다. %s 파일은 더 이상 사용되지 않습니다.",

@@ -19,7 +19,7 @@ name: 용량 관리
 icon: 📊
 menu_section: 운영
 # 담당 WAS 주소. 비워 두면 통합 웹 안에서 도는 내부 모듈로 본다.
-base_url: http://10.10.20.31:8081
+base_url: http://<담당 WAS 주소>:8081
 enabled: true
 required_role: user
 # role: required_role 로 판정 · explicit: 사용자별 명시 부여가 있어야 접근

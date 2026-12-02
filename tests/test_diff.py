@@ -16,7 +16,7 @@ def config(tmp_path: Path) -> AppConfig:
         "tracked_fields": ["CM_HOSTNAME", "CM_IP", "CM_CPU_CORE_CNT", "CM_MEMORY", "CM_STA_CD"],
         "ignore_fields": [],
     }
-    cfg.rvtools = {"hostname_suffixes": [".korealife.dom"], "power_on_value": "poweredon"}
+    cfg.rvtools = {"hostname_suffixes": [".corp.example"], "power_on_value": "poweredon"}
     return cfg
 
 

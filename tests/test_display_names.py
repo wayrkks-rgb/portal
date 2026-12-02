@@ -252,20 +252,20 @@ def _config_with_vcenter(tmp_path, entries):
 def test_the_name_typed_in_integration_settings_is_used(tmp_path) -> None:
     from asset_sync.services.display_name_service import NameResolver, DisplayNameService
 
-    config = _config_with_vcenter(tmp_path, [{"id": "10.10.7.136", "name": "Linux 통합기 #1"}])
+    config = _config_with_vcenter(tmp_path, [{"id": "192.0.2.136", "name": "Linux 통합기 #1"}])
     resolver = NameResolver({}, DisplayNameService.config_names(config))
-    assert resolver.name("VCENTER", "10.10.7.136") == "Linux 통합기 #1"
+    assert resolver.name("VCENTER", "192.0.2.136") == "Linux 통합기 #1"
 
 
 def test_the_business_name_still_wins_over_the_settings_name(tmp_path) -> None:
     from asset_sync.services.display_name_service import NameResolver, DisplayNameService
 
-    config = _config_with_vcenter(tmp_path, [{"id": "10.10.7.136", "name": "연계설정 이름"}])
+    config = _config_with_vcenter(tmp_path, [{"id": "192.0.2.136", "name": "연계설정 이름"}])
     resolver = NameResolver(
-        {("VCENTER", "10.10.7.136", "10.10.7.136"): "업무명"},
+        {("VCENTER", "192.0.2.136", "192.0.2.136"): "업무명"},
         DisplayNameService.config_names(config),
     )
-    assert resolver.name("VCENTER", "10.10.7.136", "10.10.7.136") == "업무명"
+    assert resolver.name("VCENTER", "192.0.2.136", "192.0.2.136") == "업무명"
 
 
 def test_an_unnamed_vcenter_still_shows_its_own_key(tmp_path) -> None:

@@ -1,10 +1,10 @@
 """HMC 에서 LPAR 정보를 실제로 가져올 수 있는지 확인한다.
 
-IBM Power(E870 · S924 · E980)는 HMC 가 VMware 의 vCenter 역할을 한다. PowerCLI 에
+IBM Power 서버는 HMC 가 VMware 의 vCenter 역할을 한다. PowerCLI 에
 해당하는 공식 도구는 없지만, HMC 의 SSH CLI 로 같은 일을 할 수 있다.
 
-    python scripts\\probe_hmc.py --hmc 10.10.20.30 --user hmcviewer
-    python scripts\\probe_hmc.py --hmc 10.10.20.30 --user hmcviewer --json > lpars.json
+    python scripts\\probe_hmc.py --hmc <HMC 주소> --user hmcviewer
+    python scripts\\probe_hmc.py --hmc <HMC 주소> --user hmcviewer --json > lpars.json
 
 Windows 10 / Server 2019 이상에 기본 포함된 ssh.exe 를 쓰므로 추가 설치가 없다.
 비밀번호를 물어보지 않게 하려면 SSH 키를 HMC 에 등록해 두는 것이 좋다

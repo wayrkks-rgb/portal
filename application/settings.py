@@ -9,6 +9,8 @@ OUTPUT_DIR = BASE_DIR / "outputs"
 DATA_DIR = BASE_DIR / "data"
 
 USERS_FILE = DATA_DIR / "users.json"
+#: 처음 관리자 비밀번호. 첫 로그인 뒤 비밀번호를 바꾸면 지워진다. Git 제외.
+INITIAL_ADMIN_PASSWORD_FILE = DATA_DIR / "initial_admin_password.txt"
 MAPPINGS_FILE = DATA_DIR / "mappings.json"
 HISTORY_FILE = DATA_DIR / "history.json"
 

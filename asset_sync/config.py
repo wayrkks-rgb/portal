@@ -219,7 +219,7 @@ def load_config(path: str | Path | None = None) -> AppConfig:
             "memory_compare_field": "Memory",
             "exclude_templates": True,
             "exclude_srm_placeholders": True,
-            "hostname_suffixes": [".korealife.dom"],
+            "hostname_suffixes": [],
             "timeout_seconds": 1800,
             "retry_count": 1,
             "default_port": 443,

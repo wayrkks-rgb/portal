@@ -129,24 +129,24 @@ def test_one_server_becomes_one_row(portal) -> None:
     """한 자산의 변경 네 건이 네 줄이 아니라 한 줄이어야 한다."""
     config, manager = portal
     seed(manager,
-         assets=[asset("CM054830", hostname="klisdrcon2", ip="10.10.10.80",
+         assets=[asset("CM900001", hostname="drcon02", ip="10.0.0.80",
                        name="OA2 DR SD#3(슈퍼돔 콘솔)")],
          events=[
-             {"source": "ITSM", "asset_key": "CM054830", "event_type": "ITSM_ASSET_UPDATED",
-              "group_key": f"ITSM|CM054830|{DAY}T14:30:37"},
-             field_event("CM054830", "CM_NAME", "OA2 SD#3(슈퍼돔 콘솔)",
+             {"source": "ITSM", "asset_key": "CM900001", "event_type": "ITSM_ASSET_UPDATED",
+              "group_key": f"ITSM|CM900001|{DAY}T14:30:37"},
+             field_event("CM900001", "CM_NAME", "OA2 SD#3(슈퍼돔 콘솔)",
                          "OA2 DR SD#3(슈퍼돔 콘솔)"),
-             field_event("CM054830", "CM_MTN_YN", None, "1"),
+             field_event("CM900001", "CM_MTN_YN", None, "1"),
          ])
     result = digest(config, manager)
 
     assert len(result["rows"]) == 1, [r["summary"] for r in result["rows"]]
     row = result["rows"][0]
     assert row["kind"] == CHANGED
-    assert row["asset_key"] == "CM054830"
+    assert row["asset_key"] == "CM900001"
     # 어느 서버인지 바로 보여야 한다.
-    assert row["hostname"] == "klisdrcon2"
-    assert row["primary_ip"] == "10.10.10.80"
+    assert row["hostname"] == "drcon02"
+    assert row["primary_ip"] == "10.0.0.80"
     assert row["label"] == "OA2 DR SD#3(슈퍼돔 콘솔)"
     # 바뀐 항목이 줄 안에 들어 있다.
     assert len(row["fields"]) == 2

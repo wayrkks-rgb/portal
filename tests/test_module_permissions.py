@@ -38,6 +38,9 @@ def _manager(tmp_path: Path, monkeypatch):
     manager = create_manager(load_config())
     manager.initialize()
     ensure_accounts(manager)
+    # 처음 기동 때는 관리자만 생긴다. 일반 사용자는 시험에서 직접 만든다.
+    with manager.connect() as conn:
+        UserRepository(conn).create(username="user", password="user-password1", name="일반사용자", role="user")
     return manager
 
 
@@ -188,6 +191,11 @@ def portal(tmp_path: Path, monkeypatch):
 
     reset_database_manager()
     app = create_app()
+    from application.db import database_manager
+
+    # 처음 기동 때는 관리자만 생긴다. 일반 사용자(id 2)는 시험에서 직접 만든다.
+    with database_manager().connect() as conn:
+        UserRepository(conn).create(username="user", password="user-password1", name="일반사용자", role="user")
     yield app
     reset_database_manager()
 
